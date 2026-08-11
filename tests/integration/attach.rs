@@ -426,6 +426,12 @@ fn test_attached_mvcc_fts_uses_attached_store(_tmp_db: TempDatabase) -> anyhow::
     let committed: Vec<(i64,)> =
         conn.exec_rows("SELECT id FROM aux.docs WHERE fts_match(content, 'committed')");
     assert_eq!(committed, vec![(1,)]);
+    // The MATCH operator spelling must plan against the attached database's
+    // FTS index too (it used to be rejected because the planner resolved the
+    // index against the main schema only).
+    let committed_match: Vec<(i64,)> =
+        conn.exec_rows("SELECT id FROM aux.docs WHERE content MATCH 'committed'");
+    assert_eq!(committed_match, vec![(1,)]);
     let rolled_back: Vec<(i64,)> =
         conn.exec_rows("SELECT id FROM aux.docs WHERE fts_match(content, 'rolledback')");
     assert!(rolled_back.is_empty());
