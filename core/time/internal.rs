@@ -112,7 +112,12 @@ impl Default for Time {
 impl Time {
     /// Returns a new instance of Time with tracking UTC::now
     pub fn new() -> Self {
-        Self { inner: Utc::now() }
+        // `Utc::now` reads `SystemTime` when chrono's `wasmbind` is off, which
+        // has no platform implementation on wasm32-unknown-unknown.
+        let wc = crate::io::clock::WallClockInstant::now();
+        let inner = DateTime::from_timestamp(wc.secs, wc.micros * 1000)
+            .unwrap_or(DateTime::<Utc>::UNIX_EPOCH);
+        Self { inner }
     }
 
     pub fn into_blob(self) -> Value {

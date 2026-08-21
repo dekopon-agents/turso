@@ -52,7 +52,11 @@ fn uuid7_timestamp_from_unix_seconds(unix: i64) -> Option<uuid::Timestamp> {
 fn uuid7_str(args: &[Value]) -> Value {
     let timestamp = if args.is_empty() {
         let ctx = uuid::ContextV7::new();
-        uuid::Timestamp::now(ctx)
+        // `uuid::Timestamp::now` reads `SystemTime`, which has no platform
+        // implementation on wasm32-unknown-unknown. Route it through the
+        // engine's own wall clock instead, which is identical on native.
+        let wc = crate::io::clock::WallClockInstant::now();
+        uuid::Timestamp::from_unix(ctx, wc.secs.max(0) as u64, wc.micros * 1000)
     } else {
         let unix = match args[0].value_type() {
             ValueType::Integer => {
@@ -85,7 +89,11 @@ fn uuid7_str(args: &[Value]) -> Value {
 fn uuid7(&self, args: &[Value]) -> Value {
     let timestamp = if args.is_empty() {
         let ctx = uuid::ContextV7::new();
-        uuid::Timestamp::now(ctx)
+        // `uuid::Timestamp::now` reads `SystemTime`, which has no platform
+        // implementation on wasm32-unknown-unknown. Route it through the
+        // engine's own wall clock instead, which is identical on native.
+        let wc = crate::io::clock::WallClockInstant::now();
+        uuid::Timestamp::from_unix(ctx, wc.secs.max(0) as u64, wc.micros * 1000)
     } else {
         match args[0].value_type() {
             ValueType::Integer => {

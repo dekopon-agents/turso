@@ -295,6 +295,7 @@ pub struct TempFile {
     /// set to None if tempfile allocated in memory (for example, in case of WASM target)
     /// Declared after `file` so the file closes before Windows removes its directory.
     #[allow(dead_code, reason = "held for its Drop side effect")]
+    #[cfg(not(target_family = "wasm"))]
     temp_dir: Option<tempfile::TempDir>,
 }
 
@@ -322,7 +323,6 @@ impl TempFile {
             let memory_io = Arc::new(MemoryIO::new());
             let memory_file = memory_io.open_file("tursodb_temp_file", OpenFlags::Create, false)?;
             Ok(TempFile {
-                temp_dir: None,
                 file: memory_file,
             })
         }

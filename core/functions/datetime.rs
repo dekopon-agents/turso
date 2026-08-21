@@ -196,12 +196,11 @@ fn get_digits(z: &str, digits: usize, min_val: i32, max_val: i32) -> Option<(i32
 }
 
 fn set_to_current(p: &mut DateTime) {
-    let now = std::time::SystemTime::now();
-    let duration = now
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default();
+    // Routed through the IO clock seam so no platform SystemTime is required.
+    let wall = crate::io::clock::WallClockInstant::now();
+    let millis = (wall.secs as i128) * 1000 + i128::from(wall.micros / 1000);
     const UNIX_EPOCH_IJD: i64 = 210866760000000;
-    p.i_jd = UNIX_EPOCH_IJD + duration.as_millis() as i64;
+    p.i_jd = UNIX_EPOCH_IJD + millis as i64;
     p.valid_jd = true;
     p.is_utc = true;
     p.is_local = false;

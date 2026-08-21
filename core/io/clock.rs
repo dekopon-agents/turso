@@ -1,5 +1,15 @@
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use std::sync::LazyLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+/// Dekopon host-clock seam. On wasm32-unknown-unknown there is no platform clock;
+/// the embedding provider crate defines these two symbols over its own host imports.
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+unsafe extern "Rust" {
+    fn __dekopon_monotonic_time_ns() -> u64;
+    fn __dekopon_wall_time_ms() -> u64;
+}
+
 
 /// A monotonic instant in time, backed by `std::time::Instant`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -10,6 +20,12 @@ impl MonotonicInstant {
         MonotonicInstant(nanos)
     }
 
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    pub fn now() -> Self {
+        MonotonicInstant(unsafe { __dekopon_monotonic_time_ns() } as u128)
+    }
+
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     pub fn now() -> Self {
         static EPOCH: LazyLock<std::time::Instant> = LazyLock::new(std::time::Instant::now);
         let elapsed = EPOCH.elapsed();
@@ -59,6 +75,16 @@ pub struct WallClockInstant {
 const MICROS_PER_SEC: u32 = 1_000_000;
 
 impl WallClockInstant {
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    pub fn now() -> Self {
+        let ms = unsafe { __dekopon_wall_time_ms() };
+        WallClockInstant {
+            secs: (ms / 1000) as i64,
+            micros: ((ms % 1000) * 1000) as u32,
+        }
+    }
+
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     pub fn now() -> Self {
         let duration = SystemTime::now()
             .duration_since(UNIX_EPOCH)

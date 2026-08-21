@@ -366,7 +366,7 @@ fn update_pragma(
             Ok(TransactionMode::None)
         }
         PragmaName::Encoding => {
-            let year = chrono::Local::now().year();
+            let year = 1970 + (crate::io::clock::WallClockInstant::now().secs / 31_556_952) as i32;
             bail_parse_error!("It's {year}. UTF-8 won.");
         }
         PragmaName::JournalMode => {
